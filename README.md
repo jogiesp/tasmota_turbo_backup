@@ -1,386 +1,314 @@
-Tasmota Turbo Backup ⚡
+🚀 Tasmota Turbo Backup
 
-"Tasmota" (https://img.shields.io/badge/Tasmota-Backup-blue?style=flat-square)
+"Tasmota Backup" (https://img.shields.io/badge/Tasmota-Backup-blue?style=flat-square)
 "decode-config" (https://img.shields.io/badge/decode--config-v16.0.0.0-brightgreen?style=flat-square)
+"Python" (https://img.shields.io/badge/Python-3.x-blue?style=flat-square)
+"Platform" (https://img.shields.io/badge/Platform-Raspberry%20Pi-red?style=flat-square)
 
-Schnelle, saubere und zuverlässige Backups deiner Tasmota-Geräte im Netzwerk – mit Turbo-Speed, übersichtlichen Dateinamen und automatischer Prüfung! 🚀
+Automatisches und zuverlässiges Backup aller erreichbaren Tasmota-Geräte im lokalen Netzwerk.
 
----
-
-Inhaltsverzeichnis
-
-- "Ziel" (#ziel)
-- "Funktionen" (#funktionen)
-- "Voraussetzungen" (#voraussetzungen)
-- "Installation von decode-config und virtueller Umgebung" (#installation-von-decode-config-und-virtueller-umgebung)
-- "Installation von nmap" (#installation-von-nmap)
-- "Tasmota Turbo Backup Script installieren" (#tasmota-turbo-backup-script-installieren)
-- "Netzwerk anpassen" (#netzwerk-anpassen)
-- "Backup starten" (#backup-starten)
-- "Decoder aktualisieren" (#decoder-aktualisieren)
-- "Mehrere Linux-Benutzer verwenden" (#mehrere-linux-benutzer-verwenden)
-- "Hinweise und Fehlerbehandlung" (#hinweise-und-fehlerbehandlung)
-- "Nutzung ohne virtuelle Umgebung" (#nutzung-ohne-virtuelle-umgebung)
-- "Lizenz" (#lizenz)
-- "Mitwirken und Special Thanks" (#mitwirken-und-special-thanks)
+Das Tasmota Turbo Backup durchsucht das Netzwerk, erkennt erreichbare Geräte und erstellt parallel Sicherungen ihrer Konfigurationen. Jedes Backup wird anschließend überprüft, bevor es dauerhaft im Backup-Verzeichnis gespeichert wird.
 
 ---
 
-Ziel
+📑 Inhaltsverzeichnis
 
-Dieses Projekt sichert automatisch Tasmota-Geräte im lokalen Netzwerk.
+- "✨ Funktionen" (#-funktionen)
+- "📂 Projektstruktur" (#-projektstruktur)
+- "⚙️ Voraussetzungen" (#️-voraussetzungen)
+- "📦 Installation" (#-installation)
+- "🚀 Backup starten" (#-backup-starten)
+- "📁 Backup-Dateien" (#-backup-dateien)
+- "🔄 decode-config aktualisieren" (#-decode-config-aktualisieren)
+- "👥 Mehrere Linux-Benutzer" (#-mehrere-linux-benutzer)
+- "ℹ️ Hinweise und Fehlerbehandlung" (#️-hinweise-und-fehlerbehandlung)
+- "🛡️ Datensicherheit" (#️-datensicherheit)
+- "📜 Lizenz und Dank" (#-lizenz-und-dank)
 
-Die Backups werden in einem übersichtlichen Format gespeichert:
+---
 
-tasmota-HOSTNAME-BOARDID-FIRMWARE-YYYYMMDD.dmp
+✨ Funktionen
 
-Dadurch sind die Dateien eindeutig zuzuordnen und chronologisch sortierbar.
-
-Funktionen
-
-- 🔍 Automatische Suche nach Geräten mit offenem Port 80
-- ⚡ Parallele Backups für höhere Geschwindigkeit
-- 🧭 Automatischer Ausschluss der Router-IP
-- ⏱️ Zeitlimit pro Gerät, damit einzelne Geräte den gesamten Vorgang nicht aufhalten
-- 📦 Speicherung im originalen DMP-Format
-- ✅ Automatische Prüfung der erstellten Backups durch einen zusätzlichen Decode-Test
-- 📋 Übersichtliche Zusammenfassung am Ende
+- 🔍 Automatische Netzwerksuche im lokalen Netzwerk
+- 🌐 Suche im Subnetz "192.168.178.0/24"
+- 🚫 Router "192.168.178.1" wird ausgeschlossen
+- ⚡ Bis zu 4 parallele Backups
+- ⏱️ Zeitlimit von 20 Sekunden pro Gerät
+- 💾 Sicherung der Tasmota-Konfiguration im DMP-Format
+- 🔎 Automatische Überprüfung jedes erstellten Backups
+- 📋 Prüfung durch anschließendes Dekodieren der DMP-Datei in JSON
+- ✅ Nur erfolgreich geprüfte Backups werden übernommen
 - ℹ️ Nicht kompatible Geräte werden als übersprungen angezeigt
-- 🛡️ Alte Backups bleiben erhalten
-- 🚫 Kein automatisches Löschen vorhandener Backups
+- ❌ Echte Backup-Fehler werden separat aufgeführt
+- 📊 Übersichtliche Abschlusszusammenfassung
+- 🗂️ Vorhandene Backups bleiben erhalten
+- 🛑 Kein automatisches Löschen alter Backups
 
-Aktuelle Einstellungen des Turbo-Skripts
+📊 Abschlussübersicht
 
-Einstellung| Wert
-Parallele Backups| 4
-Timeout pro Gerät| 20 Sekunden
-Scan| nmap, Port 80
-Backup-Format| DMP
-Backup-Prüfung| Decode-Test nach JSON
-Automatisches Löschen| Deaktiviert
+Am Ende des Durchlaufs zeigt das Skript eine Zusammenfassung:
 
-HTTP-Fehler 404 und 418 werden als übersprungene Geräte behandelt. Das ist nicht automatisch ein echter Backup-Fehler: Nicht jedes Gerät mit offenem Port 80 ist ein Tasmota-Gerät.
+- Anzahl der gescannten Kandidaten
+- Anzahl erfolgreicher Backups
+- Anzahl übersprungener Geräte
+- Anzahl tatsächlicher Backup-Fehler
+- Backup-Verzeichnis
+- Hinweis, dass alte Backups erhalten bleiben
+
+Die Zusammenfassung erscheint ganz am Ende der Ausgabe.
 
 ---
 
-Voraussetzungen
+📂 Projektstruktur
 
-1. Linux / Raspberry Pi OS, Debian oder Ubuntu
-2. Python 3.8 oder neuer
-3. Git
-4. nmap
-5. Tasmota-Geräte im Netzwerk
-6. "decode-config" (https://github.com/tasmota/decode-config)
+Das Projekt befindet sich im Home-Verzeichnis des jeweiligen Linux-Benutzers:
 
-Installation von decode-config und virtueller Umgebung
+~/decode-config/
+│
+├── decode-config.py
+├── decode-config-dev.py
+├── start.sh
+├── tasmota_auto.sh
+├── tasmota_cleanup.sh
+├── tasmota_turbo_backup.sh
+│
+├── venv/
+│
+└── tasmota/
+    ├── *.dmp
+    └── weitere Sicherungsdateien
 
-1. Repository klonen
+Die DMP-Dateien werden im Verzeichnis "~/decode-config/tasmota/" gespeichert.
+
+---
+
+⚙️ Voraussetzungen
+
+Benötigt werden:
+
+- Raspberry Pi oder Linux-System
+- Python 3
+- Git
+- Nmap
+- decode-config
+- Netzwerkzugriff auf die Tasmota-Geräte
+
+Benötigte Pakete installieren
+
+sudo apt update
+sudo apt install git python3 python3-venv python3-pip nmap -y
+
+---
+
+📦 Installation
+
+1. decode-config herunterladen
 
 git clone https://github.com/tasmota/decode-config.git ~/decode-config
 
-2. In das Verzeichnis wechseln
+2. In das Projektverzeichnis wechseln
 
 cd ~/decode-config
 
-3. Python und benötigte Pakete installieren
-
-sudo apt update
-sudo apt install -y python3 python3-venv python3-pip git
-
-4. Virtuelle Umgebung erstellen
+3. Virtuelle Python-Umgebung erstellen
 
 python3 -m venv venv
 
-5. Abhängigkeiten installieren
-
-./venv/bin/python -m pip install --upgrade pip
+4. Benötigte Python-Pakete installieren
 
 ./venv/bin/python -m pip install -r requirements.txt
 
-6. Auf die aktuelle Decoder-Version wechseln
-
-Die aktuell verwendete Version ist v16.0.0.0.
-
-git fetch --tags origin
-
-git switch --detach v16.0.0
-
-7. Version überprüfen
+5. Version überprüfen
 
 ./venv/bin/python decode-config.py --version
 
-Erwartete Ausgabe:
+Aktuelle verwendete Version:
 
 decode-config.py v16.0.0.0
 
-Damit ist der Decoder einsatzbereit. 🎉
-
----
-
-Installation von nmap
-
-sudo apt update
-
-sudo apt install -y nmap
-
-Überprüfen:
+6. Nmap überprüfen
 
 nmap --version
 
 ---
 
-Tasmota Turbo Backup Script installieren
-
-Das Turbo-Backup-Skript wird direkt aus GitHub heruntergeladen.
-
-cd ~/decode-config
-
-wget https://raw.githubusercontent.com/jogiesp/tasmota_turbo_backup/main/tasmota_turbo_backup.sh -O tasmota_turbo_backup.sh
-
-Skript ausführbar machen:
-
-chmod +x tasmota_turbo_backup.sh
-
-Das Skript verwendet die virtuelle Python-Umgebung unter "~/decode-config/venv".
-
----
-
-Netzwerk anpassen
-
-Die Netzwerkeinstellungen werden direkt im Skript vorgenommen.
-
-Beispiel:
-
-SUBNET="192.168.178.0/24"
-ROUTER_IP="192.168.178.1"
-
-Passe diese Werte an dein eigenes Netzwerk an.
-
-Weitere Einstellungen:
-
-- "CONCURRENCY": Anzahl paralleler Backups
-- "PER_HOST_TIMEOUT": Zeitlimit pro Gerät
-
----
-
-Backup starten
+🚀 Backup starten
 
 In das Projektverzeichnis wechseln:
 
 cd ~/decode-config
 
+Skript ausführbar machen:
+
+chmod +x tasmota_turbo_backup.sh
+
 Backup starten:
 
 ./tasmota_turbo_backup.sh
 
-Eine Aktivierung der virtuellen Umgebung ist nicht notwendig, wenn das Skript den Python-Interpreter direkt über "./venv/bin/python" aufruft.
+Das Skript sucht automatisch nach erreichbaren Geräten im konfigurierten Netzwerk und beginnt anschließend mit den Backups.
 
-Backup-Verzeichnis kontrollieren
-
-ls -lh ~/decode-config/tasmota/
-
-Beispiel für einen Dateinamen:
-
-tasmota-Kaffee-0438-Kaffee-15.1.0_20251024.dmp
-
-Was passiert beim Backup?
-
-1. Das Netzwerk wird nach möglichen Geräten mit offenem Port 80 durchsucht.
-2. Die Router-IP wird ausgeschlossen.
-3. Die gefundenen Geräte werden parallel überprüft.
-4. Kompatible Tasmota-Geräte werden gesichert.
-5. Jede erstellte DMP-Datei wird zusätzlich mit decode-config überprüft.
-6. Nur erfolgreich geprüfte Backups werden in den Backup-Ordner übernommen.
-7. Am Ende erscheint eine Zusammenfassung mit erfolgreichen Backups, übersprungenen Geräten und echten Fehlern.
-
-Wichtig: Vorhandene Backups werden nicht automatisch gelöscht oder überschrieben. Ältere Sicherungen bleiben erhalten.
+Es ist keine manuelle Eingabe der einzelnen Geräte-IP-Adressen erforderlich.
 
 ---
 
-Decoder aktualisieren
+📁 Backup-Dateien
 
-Wenn eine neue Version von decode-config verfügbar ist, kann der Decoder aktualisiert werden.
+Die Sicherungen werden hier abgelegt:
 
-Zunächst in das Verzeichnis wechseln:
+~/decode-config/tasmota/
 
-cd ~/decode-config
+Die Dateinamen enthalten wichtige Informationen zum jeweiligen Gerät:
 
-Neue Tags herunterladen:
-
-git fetch --tags origin
-
-Auf die gewünschte Version wechseln, beispielsweise:
-
-git switch --detach v16.0.0
-
-Abhängigkeiten aktualisieren:
-
-./venv/bin/python -m pip install -r requirements.txt
-
-Version kontrollieren:
-
-./venv/bin/python decode-config.py --version
-
-Wichtiger Hinweis zu eigenen Skripten
-
-Im Projektverzeichnis können eigene Skripte liegen, die nicht zum offiziellen decode-config-Repository gehören.
-
-Beispiele:
-
-- "tasmota_turbo_backup.sh"
-- "tasmota_auto.sh"
-- "tasmota_cleanup.sh"
-- "start.sh"
-- "decode-config-dev.py"
-
-Diese Dateien sind eigene Projektdateien und müssen erhalten bleiben.
-
-Nicht einfach "git clean" oder "git reset --hard" ausführen!
-
-Vor einem Versionswechsel empfiehlt sich:
-
-git status --short
-
-So sieht man, welche eigenen Dateien vorhanden sind.
-
----
-
-Mehrere Linux-Benutzer verwenden
-
-decode-config kann von mehreren Linux-Benutzern unabhängig voneinander verwendet werden.
-
-Beispielsweise:
-
-/home/pi/decode-config
-/home/jogi/decode-config
-
-Jeder Benutzer hat dabei sein eigenes:
-
-- decode-config-Repository
-- Python-venv
-- Turbo-Backup-Skript
-- Backup-Verzeichnis
-
-Die Decoder-Version muss bei jedem Benutzer separat aktualisiert werden.
-
-Aktueller Projektstand
-
-Benutzer| Decoder-Version| Status
-"pi"| v16.0.0.0| ✅ Aktualisiert
-"jogi"| v16.0.0.0| ✅ Aktualisiert
-
-Beide Benutzer können damit dieselbe aktuelle Decoder-Version verwenden.
-
----
-
-Hinweise und Fehlerbehandlung
-
-HTTP 404 oder HTTP 418
-
-Wenn beim Scan Meldungen wie diese erscheinen:
-
-ERROR 418: Error on http GET request
-
-ist das nicht automatisch ein echter Fehler.
-
-Das Gerät antwortet zwar auf Port 80, bietet aber nicht den erwarteten Tasmota-Backup-Endpunkt an.
-
-Das Turbo-Skript führt solche Geräte als übersprungen auf.
-
-nmap: Kommando nicht gefunden
+tasmota-Gerätename-MAC-Adresse-Firmware_Datum.dmp
 
 Beispiel:
 
-./tasmota_turbo_backup.sh: nmap: Kommando nicht gefunden
+tasmota-Kuelschrank-17C4B4-1204-Kuelschrank_tasmota-16.0.0_20261204.dmp
 
-Ursache: nmap ist nicht installiert oder nicht im PATH.
+Die DMP-Dateien enthalten die gesicherten Gerätekonfigurationen.
 
-Lösung:
+🔎 Backup überprüfen und dekodieren
 
-sudo apt install -y nmap
+Eine vorhandene DMP-Datei kann mit decode-config in eine JSON-Datei umgewandelt werden.
 
-Virtuelle Umgebung bereits aktiv
+Beispiel:
 
-Wenn du beim Erstellen der virtuellen Umgebung eine Fehlermeldung bekommst, prüfe zuerst, ob bereits eine Umgebung aktiviert ist.
+./venv/bin/python decode-config.py \
+-s "tasmota/DEINE_BACKUP_DATEI.dmp" \
+-o "tasmota/DEINE_BACKUP_DATEI.json" \
+-t json
 
-Mit folgendem Befehl kannst du sie deaktivieren:
-
-deactivate
-
-Danach kannst du die Installation erneut prüfen.
-
-Eine vorhandene virtuelle Umgebung sollte nicht vorschnell gelöscht werden.
-
-fping und Berechtigungen
-
-Das aktuelle Turbo-Backup-Skript verwendet nmap für die Suche nach Geräten. Ein fping-Fallback ist in der aktuellen Skriptversion nicht vorgesehen.
+Die JSON-Datei kann anschließend zur Kontrolle und Analyse der Konfiguration verwendet werden.
 
 ---
 
-Nutzung ohne virtuelle Umgebung
+🔄 decode-config aktualisieren
 
-Eine virtuelle Umgebung ist grundsätzlich empfehlenswert, weil sie die Python-Pakete vom restlichen System trennt.
+Das Projekt verwendet die offizielle Version von decode-config.
 
-Wer trotzdem ohne venv arbeiten möchte, benötigt die passenden Python-Abhängigkeiten systemweit.
+Aktuell eingesetzt wird Version "v16.0.0.0".
 
-Python und pip installieren:
+Update durchführen
 
-sudo apt update
-sudo apt install -y python3 python3-pip nmap
+cd ~/decode-config
 
-Die Abhängigkeiten von decode-config müssen anschließend für das verwendete System-Python installiert werden.
+Neue Tags vom offiziellen Repository abrufen:
 
-Achtung: Bei aktuellen Debian-Versionen kann eine systemweite pip-Installation durch die System-Python-Verwaltung eingeschränkt sein. Deshalb wird für dieses Projekt ausdrücklich die Installation mit venv empfohlen.
+git fetch --tags origin
 
----
+Auf die gewünschte Version wechseln:
 
-Benutzer zur sudo-Gruppe hinzufügen
+git switch --detach v16.0.0
 
-Falls ein Benutzer keine sudo-Rechte besitzt, kann ein Administrator ihn zur sudo-Gruppe hinzufügen.
+Python-Abhängigkeiten aktualisieren:
 
-Als root anmelden:
+./venv/bin/python -m pip install -r requirements.txt
 
-ssh root@hostname
+Version überprüfen:
 
-Benutzer hinzufügen:
+./venv/bin/python decode-config.py --version
 
-usermod -aG sudo BENUTZERNAME
+⚠️ Wichtiger Hinweis zum Update
 
-Danach abmelden und erneut anmelden.
+Eigene Skripte und vorhandene Backups müssen erhalten bleiben.
 
-Überprüfen:
+Folgende Befehle dürfen nicht verwendet werden:
 
-groups
+git clean
+git reset --hard
 
-sudo whoami
+Diese Befehle können eigene Dateien oder Änderungen entfernen.
 
-Die erwartete Ausgabe des letzten Befehls lautet:
-
-root
-
-⚠️ Ein Benutzer mit sudo-Rechten kann weitreichende Systemänderungen durchführen. Diese Rechte nur vertrauenswürdigen Benutzern geben.
+Das Update erfolgt deshalb bewusst ohne das Löschen eigener Skripte oder vorhandener Backup-Dateien.
 
 ---
 
-Lizenz
+👥 Mehrere Linux-Benutzer
 
-MIT License
+Das Projekt kann von mehreren Linux-Benutzern unabhängig voneinander verwendet werden.
 
-Copyright (c) 2025 jogiesp
+Aktuell wird es auf dem Raspberry Pi von zwei Benutzern genutzt:
 
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, subject to the following conditions:
+Benutzer| Projektverzeichnis
+pi| "/home/pi/decode-config"
+jogi| "/home/jogi/decode-config"
+
+Jeder Benutzer besitzt seine eigene:
+
+- decode-config-Installation
+- Python-Umgebung
+- Skriptsammlung
+- Backup-Sammlung
+
+Dadurch bleiben die Projekte und Sicherungen voneinander getrennt.
+
+Beide Installationen verwenden decode-config "v16.0.0.0".
 
 ---
 
-Mitwirken und Special Thanks
+ℹ️ Hinweise und Fehlerbehandlung
 
-Fühl dich frei, das Skript zu verbessern, Fehler zu melden oder lustige Emojis einzubauen. 😄
+Nicht jedes gefundene Gerät ist ein Tasmota-Gerät
 
-🏆 Special Thanks
+Die Netzwerksuche erkennt zunächst erreichbare Geräte mit offenem Port 80.
 
-- "Tasmota" (https://t.me/tasmota)
-- "Tasmota-DE" (https://t.me/TasmotaDE)
-- "curzon01" (https://github.com/tasmota/decode-config)
-- "decode-config – GitHub" (https://github.com/tasmota/decode-config)
+Deshalb können auch Geräte gefunden werden, auf denen keine Tasmota-Firmware läuft.
 
-Viel Spaß beim Sichern deiner Tasmota-Geräte – und immer schön die Backups behalten! ⚡
+Das ist beabsichtigt und kein Fehler der Netzwerksuche.
+
+HTTP 404 und HTTP 418
+
+Einige Geräte antworten mit HTTP 404 oder HTTP 418.
+
+Das bedeutet, dass der benötigte Backup-Zugriff nicht verfügbar ist.
+
+Solche Geräte werden als übersprungen angezeigt und nicht als echte Backup-Fehler gezählt.
+
+Echte Backup-Fehler
+
+Wenn ein Backup nicht erstellt oder nicht erfolgreich überprüft werden kann, wird dies als tatsächlicher Fehler aufgeführt.
+
+So lässt sich am Ende unterscheiden zwischen:
+
+- Erfolgreichen Backups
+- Nicht kompatiblen oder übersprungenen Geräten
+- Tatsächlichen Fehlern
+
+---
+
+🛡️ Datensicherheit
+
+Ein wichtiger Grundsatz dieses Projekts:
+
+Vorhandene Backups werden niemals automatisch gelöscht.
+
+Das Skript erstellt neue Sicherungen und überprüft diese.
+
+Alte Sicherungen bleiben erhalten, auch wenn ein Gerät vorübergehend nicht erreichbar ist oder nicht mehr im Netzwerk gefunden wird.
+
+Das automatische Löschen alter Backups ist deaktiviert.
+
+Dadurch bleiben frühere Konfigurationsstände für spätere Vergleiche und Wiederherstellungen verfügbar.
+
+---
+
+📜 Lizenz und Dank
+
+Dieses Projekt verwendet das offizielle Open-Source-Projekt:
+
+"decode-config von Tasmota" (https://github.com/tasmota/decode-config)
+
+Ein besonderer Dank geht an Norbert Richter für die Entwicklung von decode-config.
+
+Weitere Informationen:
+
+- "Tasmota GitHub" (https://github.com/arendst/Tasmota)
+- "decode-config GitHub" (https://github.com/tasmota/decode-config)
+- "Shields.io – Badges" (https://shields.io/)
+
+---
+
+Viel Erfolg mit dem Tasmota Turbo Backup! 🚀
+
+Automatisch sichern. Zuverlässig prüfen. Alte Backups behalten.
